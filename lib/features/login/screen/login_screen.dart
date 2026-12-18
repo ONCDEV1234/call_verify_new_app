@@ -1,5 +1,7 @@
+// login/screen/login_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../controller/auth_service.dart';
@@ -7,20 +9,32 @@ import '../model/login_model.dart';
 import 'otp_verify_screen.dart';
 import 'signup_screen.dart';
 
+// ═══════════════════════════════════════════════════════════
+// LOGIN CONTROLLER — ALL LOGIC LIVES HERE
+// ═══════════════════════════════════════════════════════════
+
 class LoginController extends GetxController {
   final AuthService _auth = Get.find<AuthService>();
 
-  // ---------- FORM ----------
+  // ---------- FORM CONTROLLERS ----------
   final mobileController = TextEditingController();
 
-  // ---------- VALIDATION ----------
-  static final RegExp _mobileRegex = RegExp(r'^[6-9][0-9]{9}$');
 
+  // ---------- UI STATE ----------
+
+  final privacyAccepted = false.obs;
+
+  static final RegExp _mobileRegex = RegExp(r'^[6-9][0-9]{9}$');
   bool isValidMobile(String value) => _mobileRegex.hasMatch(value);
 
-  // ---------- SEND OTP ----------
+  // ---------- MOBILE LOGIN ----------
   Future<void> submitMobileLogin() async {
-    FocusScope.of(Get.context!).unfocus();
+    if (_auth.isLoading.value) return;
+    if (!privacyAccepted.value) {
+      Get.snackbar('Privacy Policy', 'Please accept the Privacy Policy to continue.', snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
 
     final mobile = mobileController.text.trim();
 
@@ -43,7 +57,7 @@ class LoginController extends GetxController {
     }
 
     final ok = await _auth.sendMobileLoginOtp(mobile: mobile);
-    if (!ok) return;
+    if (!ok || isClosed) return;
 
     Get.to(
           () => OtpVerifyScreen(
@@ -60,11 +74,14 @@ class LoginController extends GetxController {
   }
 }
 
+// ═══════════════════════════════════════════════════════════
+// LOGIN SCREEN — UI ONLY
+// ═══════════════════════════════════════════════════════════
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
-  // ---------- COLORS ----------
+  // ---------- UI COLORS ----------
   static const Color _primaryRed = Color(0xFFD71920);
   static const Color _lightRed = Color(0xFFE52B30);
 
@@ -104,7 +121,9 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-
+  // ============================================================
+  // RED HEADER
+  // ============================================================
   Widget _buildRedHeader(Size size) {
     return Container(
       height: size.height * 0.37,
@@ -206,9 +225,9 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-
+  // ============================================================
   // LOGIN CARD
-
+  // ============================================================
   Widget _buildLoginCard(LoginController c) {
     return Container(
       width: double.infinity,
@@ -227,21 +246,8 @@ class LoginScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ---------- TITLE ----------
-          const Center(
-            child: Text(
-              'Login with Mobile',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: _textBlack,
-              ),
-            ),
-          ),
-
+          const Center(child: Text('Mobile Login', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _primaryRed))),
           const SizedBox(height: 18),
-
-          // ---------- MOBILE FORM ----------
           _buildMobileLoginForm(c),
 
           const SizedBox(height: 18),
@@ -276,6 +282,8 @@ class LoginScreen extends StatelessWidget {
             height: 39,
             child: OutlinedButton(
               onPressed: () {
+                if (Get.find<AuthService>().isLoading.value) return;
+                Get.find<AuthService>().clearError();
                 Get.to(() => const SignupScreen());
               },
               style: OutlinedButton.styleFrom(
@@ -297,6 +305,14 @@ class LoginScreen extends StatelessWidget {
 
           const SizedBox(height: 14),
 
+          // Center(child: TextButton(
+          //   onPressed: () {
+          //     if (Get.find<AuthService>().isLoading.value) return;
+          //     Get.find<AuthService>().errorMessage.value = null;
+          //     Get.to(() => const LoginWithEmail());
+          //   },
+          //   child: const Text('Login with Email', style: TextStyle(color: _primaryRed, fontWeight: FontWeight.w600)),
+          // )),
           // ---------- POWERED BY ----------
           const Center(
             child: Text.rich(
@@ -323,9 +339,9 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-
+  // ============================================================
   // MOBILE LOGIN FORM
-
+  // ============================================================
   Widget _buildMobileLoginForm(LoginController c) {
     final auth = Get.find<AuthService>();
 
@@ -367,7 +383,7 @@ class LoginScreen extends StatelessWidget {
         const SizedBox(height: 14),
 
         // ---------- PRIVACY ----------
-        _buildPrivacyRow(),
+        _buildPrivacyRow(c),
 
         const SizedBox(height: 14),
 
@@ -452,56 +468,43 @@ class LoginScreen extends StatelessWidget {
     );
   }
 
-
-  // PRIVACY ROW
-
-  Widget _buildPrivacyRow() {
-    return Row(
+  // ============================================================
+  // PRIVACY ROW (shared by both forms)
+  // ============================================================
+  Widget _buildPrivacyRow(LoginController c) {
+    return Obx(() => Row(
       children: [
-        SizedBox(
-          width: 28,
-          height: 28,
-          child: Checkbox(
-            value: false,
-            activeColor: _primaryRed,
-            side: const BorderSide(
-              color: Color(0xFF555555),
-              width: 1.3,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(5),
-            ),
-            onChanged: (_) {},
-          ),
-        ),
+        SizedBox(width: 28, height: 28, child: Checkbox(
+          value: c.privacyAccepted.value,
+          activeColor: _primaryRed,
+          side: const BorderSide(color: Color(0xFF555555), width: 1.3),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+          onChanged: (value) async {
+            if (value != true) { c.privacyAccepted.value = false; return; }
+            final accepted = await Get.dialog<bool>(AlertDialog(
+              title: const Text('Privacy Policy'),
+              content: const SingleChildScrollView(child: Text(
+                'Please review LeadTech’s Privacy Policy before using the Calling App. '
+                    'The app processes information for authentication and calling activities. '
+                    'Please refer to the complete Privacy Policy for details about data use and your rights.',
+              )),
+              actions: [TextButton(onPressed: () => Get.back(result: true), child: const Text('OK', style: TextStyle(color: _primaryRed)))],
+            ));
+            if (accepted == true) c.privacyAccepted.value = true;
+          },
+        )),
         const SizedBox(width: 3),
-        const Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'I agree to the ',
-                  style: TextStyle(fontSize: 12, color: _textGrey),
-                ),
-                TextSpan(
-                  text: 'Privacy Policy',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _primaryRed,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        const Expanded(child: Text.rich(TextSpan(children: [
+          TextSpan(text: 'I agree to the ', style: TextStyle(fontSize: 12, color: _textGrey)),
+          TextSpan(text: 'Privacy Policy', style: TextStyle(fontSize: 12, color: _primaryRed, fontWeight: FontWeight.w600)),
+        ]))),
       ],
-    );
+    ));
   }
 
-
+  // ============================================================
   // INPUT FIELD
-
+  // ============================================================
   Widget _buildInputField({
     required TextEditingController controller,
     required String hint,
@@ -535,6 +538,9 @@ class LoginScreen extends StatelessWidget {
         textInputAction: textInputAction,
         onSubmitted: onSubmitted,
         maxLength: maxLength,
+        inputFormatters: maxLength == 10
+            ? [FilteringTextInputFormatter.digitsOnly]
+            : null,
         style: const TextStyle(
           fontSize: 12.5,
           color: _textBlack,

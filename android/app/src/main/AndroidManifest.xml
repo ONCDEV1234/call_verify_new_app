@@ -1,5 +1,9 @@
-
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Internet and network permissions -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!-- Permissions for cellular calls -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -12,8 +16,6 @@
 
     <!-- Android 13+ notification permission -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-
 
     <application
         android:label="calling_app"
@@ -38,9 +40,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
 
-        <!-- Must match the type requested in CallForegroundService.kt -->
+        <!-- Calling foreground service -->
         <service
             android:name=".CallForegroundService"
             android:enabled="true"
@@ -48,12 +51,15 @@
             android:stopWithTask="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Flutter embedding -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
     </application>
 
     <queries>
+
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
@@ -63,6 +69,7 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="tel" />
         </intent>
+
     </queries>
 
 </manifest>

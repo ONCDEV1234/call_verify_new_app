@@ -1,4 +1,4 @@
-// lib/app/modules/auth/view/otp_verify_screen.dart
+// login/screen/otp_verify_screen.dart
 
 import 'dart:async';
 
@@ -63,11 +63,12 @@ class OtpVerifyController extends GetxController {
 
   // ---------- VERIFY ----------
   Future<void> verifyOtp() async {
-    FocusScope.of(Get.context!).unfocus();
+    if (isClosed || _auth.isLoading.value) return;
+    FocusManager.instance.primaryFocus?.unfocus();
 
     final otp = otpController.text.trim();
 
-    if (otp.length != 6) {
+    if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
       _showError('Please enter the 6-digit OTP.');
       return;
     }
@@ -75,6 +76,8 @@ class OtpVerifyController extends GetxController {
     final bool success = flow == OtpFlow.login
         ? await _auth.verifyMobileLoginOtp(mobile: mobile, otp: otp)
         : await _auth.verifyMobileSignupOtp(mobile: mobile, otp: otp);
+
+    if (isClosed) return;
 
     if (success) {
       Get.offAllNamed(AppRoutes.BOTTOMNAV);
@@ -87,7 +90,7 @@ class OtpVerifyController extends GetxController {
 
   // ---------- RESEND ----------
   Future<void> resendOtp() async {
-    if (secondsRemaining.value > 0) return;
+    if (isClosed || _auth.isLoading.value || secondsRemaining.value > 0) return;
 
     bool success;
 
@@ -101,6 +104,8 @@ class OtpVerifyController extends GetxController {
       }
       success = await _auth.sendMobileSignupOtp(request: request);
     }
+
+    if (isClosed) return;
 
     if (success) {
       _startTimer();
@@ -391,6 +396,9 @@ class OtpVerifyScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLength: 6,
               autofocus: true,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => c.verifyOtp(),
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(6),

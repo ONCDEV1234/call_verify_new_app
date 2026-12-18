@@ -1,648 +1,658 @@
-// lib/app/modules/auth/view/signup_screen.dart
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../controller/auth_service.dart';
-import '../model/login_model.dart';
-import 'otp_verify_screen.dart';
+import '../controller/signup_controller.dart⁠.dart';
 
-
-class SignupController extends GetxController {
-  final AuthService _auth = Get.find<AuthService>();
-
-  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
-
-  final nameController = TextEditingController();
-  final firstNameController = TextEditingController();
-  final lastNameController = TextEditingController();
-  final emailController = TextEditingController();
-  final dobController = TextEditingController();
-  final mobileController = TextEditingController();
-
-  final selectedDate = Rxn<DateTime>();
-
-  Future<void> pickDateOfBirth(BuildContext context) async {
-    FocusScope.of(context).unfocus();
-
-    final now = DateTime.now();
-
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(now.year - 18, now.month, now.day),
-      firstDate: DateTime(1900),
-      lastDate: now,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Color(0xFFD71920),
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: Color(0xFF222222),
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked == null) return;
-
-    selectedDate.value = picked;
-
-    dobController.text =
-    '${picked.year.toString().padLeft(4, '0')}-'
-        '${picked.month.toString().padLeft(2, '0')}-'
-        '${picked.day.toString().padLeft(2, '0')}';
-  }
-
-  Future<void> submitSignup() async {
-    FocusScope.of(Get.context!).unfocus();
-
-    if (!formKey.currentState!.validate()) return;
-
-    final request = MobileSignupRequest(
-      name: nameController.text.trim(),
-      firstName: firstNameController.text.trim(),
-      lastName: lastNameController.text.trim(),
-      email: emailController.text.trim(),
-      dateOfBirth: dobController.text.trim(),
-      mobile: mobileController.text.trim(),
-    );
-
-    final success = await _auth.sendMobileSignupOtp(request: request);
-
-    if (!success) {
-      _showError(
-        _auth.errorMessage.value ?? 'Unable to send OTP.',
-      );
-      return;
-    }
-
-    Get.to(
-          () => OtpVerifyScreen(
-        flow: OtpFlow.signup,
-        mobile: request.mobile,
-        signupRequest: request,
-      ),
-    );
-  }
-
-  // ---------- ERROR ----------
-  void _showError(String message) {
-    Get.snackbar(
-      'Signup',
-      message,
-      snackPosition: SnackPosition.BOTTOM,
-      margin: const EdgeInsets.all(16),
-      backgroundColor: const Color(0xFFD71920),
-      colorText: Colors.white,
-    );
-  }
-
-  @override
-  void onClose() {
-    nameController.dispose();
-    firstNameController.dispose();
-    lastNameController.dispose();
-    emailController.dispose();
-    dobController.dispose();
-    mobileController.dispose();
-    super.onClose();
-  }
-}
 
 
 class SignupScreen extends StatelessWidget {
   const SignupScreen({super.key});
 
-  // ---------- COLORS ----------
-  static const Color _primaryRed = Color(0xFFD71920);
-  static const Color _lightRed = Color(0xFFE52B30);
-
-  static const Color _textBlack = Color(0xFF222222);
-  static const Color _textGrey = Color(0xFF777777);
-  static const Color _borderGrey = Color(0xFFE2E2E2);
-
-  static const Color _pageBackground = Color(0xFFF7F7F7);
+  static const Color _red = Color(0xFFD71920);
+  static const Color _text = Color(0xFF222222);
+  static const Color _grey = Color(0xFF777777);
+  static const Color _border = Color(0xFFE5E7EB);
+  static const Color _background = Color(0xFFF7F8FA);
 
   @override
   Widget build(BuildContext context) {
     final c = Get.put(SignupController());
-
     final auth = Get.find<AuthService>();
 
-    final size = MediaQuery.of(context).size;
-
     return Scaffold(
-      backgroundColor: _pageBackground,
-      resizeToAvoidBottomInset: true,
-      body: Stack(
-        children: [
-          // ---------- RED HEADER ----------
-          _buildRedHeader(size),
-
-          // ---------- SIGNUP CARD ----------
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  top: size.height * 0.295,
-                  left: 17,
-                  right: 17,
-                  bottom: 25,
-                ),
-                child: _buildSignupCard(context, c, auth),
-              ),
-            ),
-          ),
-        ],
+      backgroundColor: _background,
+      appBar: AppBar(
+        backgroundColor: _red,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text(
+          'Create Account',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
       ),
-    );
-  }
-
-  // RED HEADER
-  Widget _buildRedHeader(Size size) {
-    return Container(
-      height: size.height * 0.37,
-      width: double.infinity,
-      decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [_lightRed, _primaryRed],
-          ),
-          borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(25),
-            bottomRight: Radius.circular(25),
-          )
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -38,
-            top: -35,
-            child: Container(
-              width: 105,
-              height: 105,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.07),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            left: -28,
-            bottom: -30,
-            child: Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 14),
-                  Container(
-                    width: 55,
-                    height: 55,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.person_add_alt_1_rounded,
-                      size: 30,
-                      color: _primaryRed,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Create Your Account',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  const Text(
-                    'Join us and get started',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // SIGNUP CARD
-  Widget _buildSignupCard(
-      BuildContext context,
-      SignupController c,
-      AuthService auth,
-      ) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: Form(
-        key: c.formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Center(
-              child: Text(
-                'Create Account',
+      body: SafeArea(
+        child: Form(
+          key: c.formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            children: [
+              const Text(
+                'Registration Form',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: _textBlack,
+                  color: _text,
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            const Center(
-              child: Text(
-                'Enter your details to continue',
-                style: TextStyle(fontSize: 14, color: _textGrey),
+              const SizedBox(height: 4),
+              const Text(
+                'Enter your details below to create your account.',
+                style: TextStyle(fontSize: 13, color: _grey),
               ),
-            ),
-            const SizedBox(height: 21),
-
-            _label('Name'),
-            _buildInputField(
-              controller: c.nameController,
-              hint: 'Enter your name',
-              prefix: const Icon(
-                Icons.person_outline,
-                size: 19,
-                color: _textGrey,
-              ),
-              textCapitalization: TextCapitalization.words,
-              keyboardType: TextInputType.name,
-            ),
-            const SizedBox(height: 13),
-
-            _label('First Name'),
-            _buildInputField(
-              controller: c.firstNameController,
-              hint: 'Enter first name',
-              prefix: const Icon(
-                Icons.person_outline,
-                size: 19,
-                color: _textGrey,
-              ),
-              textCapitalization: TextCapitalization.words,
-              keyboardType: TextInputType.name,
-            ),
-            const SizedBox(height: 13),
-
-            _label('Last Name'),
-            _buildInputField(
-              controller: c.lastNameController,
-              hint: 'Enter last name',
-              prefix: const Icon(
-                Icons.person_outline,
-                size: 19,
-                color: _textGrey,
-              ),
-              textCapitalization: TextCapitalization.words,
-              keyboardType: TextInputType.name,
-            ),
-            const SizedBox(height: 13),
-
-            _label('Email Address'),
-            _buildInputField(
-              controller: c.emailController,
-              hint: 'Email',
-              prefix: const Icon(
-                Icons.email_outlined,
-                size: 19,
-                color: _textGrey,
-              ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 13),
-
-            _label('Date of Birth'),
-            _buildInputField(
-              controller: c.dobController,
-              hint: 'Select date of birth',
-              prefix: const Icon(
-                Icons.calendar_today_outlined,
-                size: 18,
-                color: _textGrey,
-              ),
-              readOnly: true,
-              onTap: () => c.pickDateOfBirth(context),
-              suffix: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 20,
-                color: _textGrey,
-              ),
-            ),
-            const SizedBox(height: 13),
-
-            _label('Mobile Number'),
-            _buildInputField(
-              controller: c.mobileController,
-              hint: '10-digit mobile number',
-              prefix: const Icon(
-                Icons.phone_android_outlined,
-                size: 19,
-                color: _textGrey,
-              ),
-              keyboardType: TextInputType.phone,
-              maxLength: 10,
-              prefixText: '+91  ',
-            ),
-            const SizedBox(height: 5),
-            const Text(
-              'An OTP will be sent to this mobile number.',
-              style: TextStyle(fontSize: 10, color: _textGrey),
-            ),
-            const SizedBox(height: 12),
-
-            Obx(() {
-              final err = auth.errorMessage.value;
-              if (err == null || err.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+              const SizedBox(height: 20),
+              Center(
+                child: Obx(
+                      () => InkWell(
+                    onTap: c.isUploading.value
+                        ? null
+                        : () => c.chooseAndUploadImage('profile'),
+                    borderRadius: BorderRadius.circular(70),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 112,
+                          height: 112,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(color: _red, width: 2),
+                            image: c.profilePhotoUrl.value.isNotEmpty
+                                ? DecorationImage(
+                              image: NetworkImage(c.profilePhotoUrl.value),
+                              fit: BoxFit.cover,
+                            )
+                                : null,
+                            boxShadow: [
+                              BoxShadow(
+                                color: _red.withOpacity(.12),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: c.profilePhotoUrl.value.isEmpty
+                              ? const Icon(Icons.person_outline,
+                              size: 52, color: Color(0xFFB8B8B8))
+                              : null,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 2,
+                          child: Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: const BoxDecoration(
+                              color: _red,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.camera_alt,
+                                size: 17, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Center(
+                child: Text('Add profile photo (optional)',
+                    style: TextStyle(fontSize: 12, color: _grey)),
+              ),
+              const SizedBox(height: 22),
+              _sectionTitle('Personal details', Icons.person_outline),
+              _field(
+                c.nameController,
+                'Full name *',
+                Icons.person_outline,
+                requiredField: true,
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isEmpty) return 'Full name is required';
+                  if (!RegExp(r"^[A-Za-z]+(?:[ '-][A-Za-z]+)*$").hasMatch(v)) {
+                    return 'Enter a valid name using letters only';
+                  }
+                  return null;
+                },
+                capitalization: TextCapitalization.words,
+              ),
+              _field(
+                c.emailController,
+                'Email address *',
+                Icons.email_outlined,
+                requiredField: true,
+                keyboard: TextInputType.emailAddress,
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isEmpty) return 'Email address is required';
+                  if (!GetUtils.isEmail(v)) {
+                    return 'Enter a valid email, e.g. example@gmail.com';
+                  }
+                  return null;
+                },
+              ),
+              _field(
+                c.mobileController,
+                '10-digit mobile number *',
+                Icons.phone_android_outlined,
+                keyboard: TextInputType.phone,
+                maxLength: 10,
+                prefixText: '+91  ',
+                requiredField: true,
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isEmpty) return 'Mobile number is required';
+                  if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(v)) {
+                    return 'Enter all 10 digits of a valid mobile number';
+                  }
+                  return null;
+                },
+              ),
+              _twoColumnFields(
+                context,
+                Obx(
+                      () => _select<String>(
+                    'Gender *',
+                    c.selectedGender.value,
+                    const ['Male', 'Female', 'Other'],
+                        (value) => c.selectedGender.value = value,
+                    Icons.wc_outlined,
+                  ),
+                ),
+                _field(
+                  c.dobController,
+                  'Date of birth *',
+                  Icons.calendar_month_outlined,
+                  requiredField: true,
+                  readOnly: true,
+                  onTap: () => c.pickDateOfBirth(context),
+                  suffix: const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 17,
+                    color: _grey,
+                  ),
+                ),
+              ),
+              _sectionTitle('Location & work', Icons.location_on_outlined),
+              Obx(() {
+                if (c.isLoadingLookups.value && c.states.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: LinearProgressIndicator(color: _red),
+                  );
+                }
+                return _select<Map<String, dynamic>>(
+                  'State',
+                  c.selectedState.value,
+                  c.states.toList(),
+                  c.onStateChanged,
+                  Icons.map_outlined,
+                  labelOf: (item) => item['name']?.toString() ?? '',
+                );
+              }),
+              Obx(
+                    () => _select<Map<String, dynamic>>(
+                  'District',
+                  c.selectedDistrict.value,
+                  c.districts.toList(),
+                      (value) => c.selectedDistrict.value = value,
+                  Icons.location_city_outlined,
+                  labelOf: (item) => item['name']?.toString() ?? '',
+                  enabled: c.selectedState.value != null,
+                ),
+              ),
+              Obx(
+                    () => _select<String>(
+                  'Designation',
+                  c.selectedDesignation.value,
+                  const ['Employee', 'Surveyor', 'Vendor'],
+                      (value) => c.selectedDesignation.value = value,
+                  Icons.work_outline,
+                ),
+              ),
+              _field(
+                c.addressController,
+                'Full address',
+                Icons.home_outlined,
+                maxLines: 2,
+                capitalization: TextCapitalization.sentences,
+              ),
+              _sectionTitle('KYC documents', Icons.verified_user_outlined),
+              _field(
+                c.aadharNumberController,
+                'Aadhaar number',
+                Icons.badge_outlined,
+                keyboard: TextInputType.number,
+                maxLength: 12,
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isNotEmpty && !RegExp(r'^\d{12}$').hasMatch(v)) {
+                    return 'Aadhaar must contain 12 digits';
+                  }
+                  return null;
+                },
+              ),
+              Obx(
+                    () => _uploadTile(
+                  'Upload Aadhaar image',
+                  c.aadharImageUrl.value,
+                      () => c.chooseAndUploadImage('aadhar'),
+                ),
+              ),
+              _field(
+                c.panNumberController,
+                'PAN number',
+                Icons.credit_card_outlined,
+                capitalization: TextCapitalization.characters,
+                maxLength: 10,
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isNotEmpty &&
+                      !RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$')
+                          .hasMatch(v.toUpperCase())) {
+                    return 'Enter a valid PAN number';
+                  }
+                  return null;
+                },
+              ),
+              Obx(
+                    () => _uploadTile(
+                  'Upload PAN image',
+                  c.panImageUrl.value,
+                      () => c.chooseAndUploadImage('pan'),
+                ),
+              ),
+              _sectionTitle('Emergency contact', Icons.contact_phone_outlined),
+              _field(
+                c.relationNameController,
+                'Contact person name',
+                Icons.person_outline,
+                capitalization: TextCapitalization.words,
+              ),
+              _field(
+                c.relationMobileController,
+                'Contact person mobile',
+                Icons.phone_outlined,
+                keyboard: TextInputType.phone,
+                maxLength: 10,
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isNotEmpty && !RegExp(r'^[6-9]\d{9}$').hasMatch(v)) {
+                    return 'Enter a valid 10-digit mobile number';
+                  }
+                  return null;
+                },
+              ),
+              Obx(() {
+                final message = auth.errorMessage.value;
+                if (message == null || message.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                return Container(
+                  margin: const EdgeInsets.only(top: 4, bottom: 12),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: _primaryRed.withOpacity(0.06),
-                    borderRadius: BorderRadius.circular(8),
+                    color: _red.withOpacity(.06),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _red.withOpacity(.18)),
                   ),
                   child: Text(
-                    err,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: _primaryRed,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                    message,
+                    style: const TextStyle(color: _red, fontSize: 12),
+                  ),
+                );
+              }),
+              Obx(() {
+                final loading = auth.isLoading.value || c.isUploading.value;
+                return SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: loading ? null : c.submitSignup,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _red,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: _red.withOpacity(.5),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: loading
+                        ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                        : const Text(
+                      'Submit & Send OTP',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 14),
+              Center(
+                child: TextButton(
+                  onPressed: () => Get.back(),
+                  child: const Text(
+                    'Already have an account? Login',
+                    style: TextStyle(
+                      color: _red,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              );
-            }),
-
-            Obx(() {
-              final loading = auth.isLoading.value;
-              return SizedBox(
-                width: double.infinity,
-                height: 39,
-                child: ElevatedButton(
-                  onPressed: loading ? null : c.submitSignup,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryRed,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                    _primaryRed.withOpacity(0.5),
-                    elevation: 0,
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: loading
-                      ? const SizedBox(
-                    width: 19,
-                    height: 19,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Colors.white,
-                      ),
-                    ),
-                  )
-                      : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+              ),
+              const SizedBox(height: 8),
+              const Center(
+                child: Text.rich(
+                  TextSpan(
                     children: [
-                      Icon(Icons.sms_outlined, size: 17),
-                      SizedBox(width: 7),
-                      Text(
-                        'Continue',
+                      TextSpan(
+                        text: 'Powered by ',
+                        style: TextStyle(fontSize: 11, color: _grey),
+                      ),
+                      TextSpan(
+                        text: 'LeadTech',
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 11,
+                          color: _red,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
                         ),
                       ),
                     ],
                   ),
                 ),
-              );
-            }),
-
-            const SizedBox(height: 18),
-
-            Row(
-              children: [
-                Expanded(
-                  child: Container(height: 1, color: _borderGrey),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'Already have an account?',
-                    style: TextStyle(fontSize: 10.5, color: _textGrey),
-                  ),
-                ),
-                Expanded(
-                  child: Container(height: 1, color: _borderGrey),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 15),
-
-            SizedBox(
-              width: double.infinity,
-              height: 39,
-              child: OutlinedButton(
-                onPressed: () => Get.back(),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _primaryRed,
-                  side: const BorderSide(color: _primaryRed, width: 1),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: const Text(
-                  'Login',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 19, color: _red),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              color: _text,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
             ),
+          ),
+        ],
+      ),
+    );
+  }
 
-            const SizedBox(height: 14),
+  Widget _twoColumnFields(
+      BuildContext context,
+      Widget first,
+      Widget second,
+      ) {
+    if (MediaQuery.of(context).size.width < 370) {
+      return Column(children: [first, second]);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: first),
+        const SizedBox(width: 10),
+        Expanded(child: second),
+      ],
+    );
+  }
 
-            const Center(
-              child: Text.rich(
-                TextSpan(
+  Widget _uploadTile(String title, String url, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: _border),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                url.isEmpty
+                    ? Icons.cloud_upload_outlined
+                    : Icons.check_circle_outline,
+                color: url.isEmpty ? _grey : Colors.green,
+                size: 21,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextSpan(
-                      text: 'Powered by ',
-                      style: TextStyle(fontSize: 10.5, color: _textGrey),
-                    ),
-                    TextSpan(
-                      text: 'LeadTech',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: _primaryRed,
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: _text,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      url.isEmpty ? 'Tap to choose an image' : 'Uploaded',
+                      style: const TextStyle(fontSize: 11, color: _grey),
                     ),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-
-  // HELPERS
-  Widget _label(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: _textBlack,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInputField({
-    required TextEditingController controller,
-    required String hint,
-    required Widget prefix,
-    Widget? suffix,
-    bool readOnly = false,
-    VoidCallback? onTap,
-    TextInputType? keyboardType,
-    TextCapitalization textCapitalization = TextCapitalization.none,
-    int? maxLength,
-    String? prefixText,
-  }) {
-    return Container(
-      height: 42,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(9),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.025),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
+              const Icon(Icons.chevron_right, color: _grey),
+            ],
           ),
-        ],
+        ),
       ),
-      child: TextField(
+    );
+  }
+
+  Widget _field(
+      TextEditingController controller,
+      String hint,
+      IconData icon, {
+        TextInputType? keyboard,
+        bool readOnly = false,
+        VoidCallback? onTap,
+        Widget? suffix,
+        int? maxLength,
+        int maxLines = 1,
+        bool requiredField = false,
+        TextCapitalization capitalization = TextCapitalization.none,
+        String? prefixText,
+        String? Function(String?)? validator,
+        List<TextInputFormatter>? inputFormatters,
+      }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
         controller: controller,
+        keyboardType: keyboard,
         readOnly: readOnly,
         onTap: onTap,
-        keyboardType: keyboardType,
-        textCapitalization: textCapitalization,
         maxLength: maxLength,
-        style: const TextStyle(
-          fontSize: 12.5,
-          color: _textBlack,
-          fontWeight: FontWeight.w400,
-        ),
+        maxLines: maxLines,
+        textCapitalization: capitalization,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        inputFormatters: inputFormatters ??
+            (hint.toLowerCase().contains('mobile') ||
+                hint.toLowerCase().contains('aadhaar')
+                ? <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly]
+                : (hint.toLowerCase().contains('name')
+                ? <TextInputFormatter>[
+              FilteringTextInputFormatter.allow(
+                RegExp(r"[a-zA-Z '-]"),
+              ),
+            ]
+                : null)),
+        validator: validator ??
+            (requiredField
+                ? (value) {
+              final v = value?.trim() ?? '';
+              if (v.isEmpty) return 'This field is required';
+              return null;
+            }
+                : null),
+        style: const TextStyle(fontSize: 13, color: _text),
         decoration: InputDecoration(
           counterText: '',
-          hintText: hint,
-          hintStyle: const TextStyle(
-            fontSize: 12,
-            color: Color(0xFF999999),
-          ),
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(left: 11, right: 4),
-            child: prefix,
-          ),
-          prefixIconConstraints: const BoxConstraints(
-            minWidth: 38,
-            minHeight: 42,
-          ),
+          hintText: requiredField ? null : hint,
+          label: requiredField
+              ? Text.rich(
+            TextSpan(
+              text: hint.replaceFirst(RegExp(r'\s*\*$'), ''),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF777777),
+              ),
+              children: const [
+                TextSpan(
+                  text: ' *',
+                  style: TextStyle(
+                    color: _red,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          )
+              : null,
+          hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF999999)),
+          prefixIcon: Icon(icon, size: 19, color: _grey),
           prefixText: prefixText,
-          prefixStyle: const TextStyle(
-            fontSize: 12.5,
-            color: _textBlack,
-            fontWeight: FontWeight.w500,
-          ),
           suffixIcon: suffix,
           filled: true,
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 0,
+            horizontal: 12,
+            vertical: 13,
           ),
+          isDense: true,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(9),
-            borderSide: const BorderSide(
-              color: _borderGrey,
-              width: 1,
-            ),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _border),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(9),
-            borderSide: const BorderSide(
-              color: _borderGrey,
-              width: 1,
-            ),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _border),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(9),
-            borderSide: const BorderSide(
-              color: _primaryRed,
-              width: 1.2,
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _red, width: 1.2),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _red),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _red, width: 1.2),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _select<T>(
+      String label,
+      T? value,
+      List<T> options,
+      ValueChanged<T?> onChanged,
+      IconData icon, {
+        String Function(T)? labelOf,
+        bool enabled = true,
+      }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<T>(
+        value: options.contains(value) ? value : null,
+        isExpanded: true,
+        items: options
+            .map(
+              (option) => DropdownMenuItem<T>(
+            value: option,
+            child: Text(
+              labelOf != null ? labelOf(option) : option.toString(),
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: _text),
             ),
+          ),
+        )
+            .toList(),
+        onChanged: enabled ? onChanged : null,
+        decoration: InputDecoration(
+          hintText: label.endsWith('*') ? null : label,
+          label: label.endsWith('*')
+              ? Text.rich(
+            TextSpan(
+              text: label.substring(0, label.length - 1).trimRight(),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF777777),
+              ),
+              children: const [
+                TextSpan(
+                  text: ' *',
+                  style: TextStyle(
+                    color: _red,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          )
+              : null,
+          hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF999999)),
+          prefixIcon: Icon(icon, size: 19, color: _grey),
+          filled: true,
+          fillColor: enabled ? Colors.white : const Color(0xFFF0F0F0),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 13,
+          ),
+          isDense: true,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: _red, width: 1.2),
           ),
         ),
       ),

@@ -1229,6 +1229,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     );
   }
 
+
   Widget _buildExpandableResponseCard(SurveyResponse response) {
     final tileController = ExpansionTileController();
     final status = _responseStatus(response);
@@ -1258,285 +1259,305 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
         ],
       ),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          dividerColor: Colors.transparent,
-        ),
-        child: ExpansionTile(
-          controller: tileController,
-          tilePadding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
-          childrenPadding: const EdgeInsets.fromLTRB(13, 0, 13, 14),
-          showTrailingIcon: false,
-          title: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusBg,
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: statusColor.withOpacity(0.5),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.circle,
-                            size: 7,
-                            color: statusColor,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              status,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: statusColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
 
-                    const SizedBox(height: 9),
+      // Added Material wrapper to fix ListTile assertion.
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            dividerColor: Colors.transparent,
+          ),
+          child: ExpansionTile(
+            controller: tileController,
+            tilePadding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
+            childrenPadding: const EdgeInsets.fromLTRB(13, 0, 13, 14),
+            showTrailingIcon: false,
 
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _primaryRed,
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: Text(
-                            response.responseId.toString(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: _textBlack,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Pass Fail: ${response.passFailStatus}',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: _primaryRed,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    _buildCollapsedInfoRow('Name', name),
-                    _buildCollapsedInfoRow('Candidate', candidate),
-
-                    if (response.phone.isNotEmpty)
-                      _buildPhoneRow(response),
-
-                    const SizedBox(height: 9),
-
-                    Center(
-                      child: Container(
+            title: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: double.infinity,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 4,
+                          horizontal: 9,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: _bg,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: _borderGrey),
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(
+                            color: statusColor.withOpacity(0.5),
+                          ),
                         ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.add_circle_outline,
-                              size: 12,
-                              color: _textGrey,
+                            Icon(
+                              Icons.circle,
+                              size: 7,
+                              color: statusColor,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '+${answerCount > 3 ? answerCount - 3 : 0} more fields',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: _textGrey,
-                                fontWeight: FontWeight.w500,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                status,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: statusColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
 
-              const SizedBox(width: 9),
+                      const SizedBox(height: 9),
 
-              AnimatedBuilder(
-                animation: tileController,
-                builder: (context, child) {
-                  final expanded = tileController.isExpanded;
-
-                  return InkWell(
-                    onTap: () {
-                      if (expanded) {
-                        tileController.collapse();
-                      } else {
-                        tileController.expand();
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: expanded ? _primaryRed : _bg,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: expanded ? _primaryRed : _borderGrey,
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _primaryRed,
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Text(
+                              response.responseId.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: _textBlack,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Pass Fail: ${response.passFailStatus}',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: _primaryRed,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Icon(
-                        expanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        size: 19,
-                        color: expanded ? Colors.white : _primaryRed,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
 
-          children: [
-            const Divider(color: _borderGrey, height: 1),
-            const SizedBox(height: 12),
+                      const SizedBox(height: 10),
 
-            _buildDetailedRow('Response ID', response.responseId.toString()),
+                      // _buildCollapsedInfoRow('Name', name),
+                      // _buildCollapsedInfoRow('Candidate', candidate),
 
-            ...response.answers.entries.map((entry) {
-              return _buildDetailedRow(
-                _fieldLabel(entry.key),
-                SurveyResponse.formatAnswer(entry.value),
-              );
-            }),
+                      // if (response.phone.isNotEmpty)
+                      //   _buildPhoneRow(response),
 
-            _buildDetailedRow(
-              'Created At',
-              _formatDateTime(response.createdAt),
-            ),
-
-            if (response.lastCall != null) ...[
-              const SizedBox(height: 5),
-              _buildDetailedRow(
-                'Call Status',
-                response.lastCall!.status,
-              ),
-              _buildDetailedRow(
-                'Caller',
-                response.lastCall!.callerName,
-              ),
-              _buildDetailedRow(
-                'Last Call',
-                _formatDateTime(response.lastCall!.createdAt),
-              ),
-              _buildDetailedRow(
-                'Call Duration',
-                response.lastCall!.formattedDuration,
-              ),
-            ],
-
-            const SizedBox(height: 10),
-
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Clipboard.setData(
-                        ClipboardData(text: response.responseId.toString()),
-                      );
-
-                      Get.snackbar(
-                        'Copied',
-                        'Response ID copied successfully.',
-                        snackPosition: SnackPosition.BOTTOM,
-                        duration: const Duration(seconds: 2),
-                      );
-                    },
-                    icon: const Icon(Icons.copy_rounded, size: 15),
-                    label: const Text('Copy ID'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _textGrey,
-                      side: const BorderSide(color: _borderGrey),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
+                      // const SizedBox(height: 9),
+                      //
+                      // Center(
+                      //   child: Container(
+                      //     padding: const EdgeInsets.symmetric(
+                      //       horizontal: 11,
+                      //       vertical: 4,
+                      //     ),
+                      //     decoration: BoxDecoration(
+                      //       color: _bg,
+                      //       borderRadius: BorderRadius.circular(20),
+                      //       border: Border.all(color: _borderGrey),
+                      //     ),
+                      //     child: Row(
+                      //       mainAxisSize: MainAxisSize.min,
+                      //       children: [
+                      //         const Icon(
+                      //           Icons.add_circle_outline,
+                      //           size: 12,
+                      //           color: _textGrey,
+                      //         ),
+                      //         const SizedBox(width: 4),
+                      //         Text(
+                      //           '+${answerCount > 3 ? answerCount - 3 : 0} more fields',
+                      //           style: const TextStyle(
+                      //             fontSize: 10,
+                      //             color: _textGrey,
+                      //             fontWeight: FontWeight.w500,
+                      //           ),
+                      //         ),
+                      //       ],
+                      //     ),
+                      //   ),
+                      // ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                if (response.phone.isNotEmpty)
+
+                const SizedBox(width: 9),
+
+                AnimatedBuilder(
+                  animation: tileController,
+                  builder: (context, child) {
+                    final expanded = tileController.isExpanded;
+
+                    return InkWell(
+                      onTap: () {
+                        if (expanded) {
+                          tileController.collapse();
+                        } else {
+                          tileController.expand();
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: expanded ? _primaryRed : _bg,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: expanded ? _primaryRed : _borderGrey,
+                          ),
+                        ),
+                        child: Icon(
+                          expanded
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 19,
+                          color: expanded ? Colors.white : _primaryRed,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+
+            children: [
+              const Divider(color: _borderGrey, height: 1),
+              const SizedBox(height: 12),
+
+              _buildDetailedRow(
+                'Response ID',
+                response.responseId.toString(),
+              ),
+
+              ...response.answers.entries.map((entry) {
+                return _buildDetailedRow(
+                  _fieldLabel(entry.key),
+                  SurveyResponse.formatAnswer(entry.value),
+                );
+              }),
+
+              _buildDetailedRow(
+                'Created At',
+                _formatDateTime(response.createdAt),
+              ),
+
+              if (response.lastCall != null) ...[
+                const SizedBox(height: 5),
+
+                _buildDetailedRow(
+                  'Call Status',
+                  response.lastCall!.status,
+                ),
+
+                _buildDetailedRow(
+                  'Caller',
+                  response.lastCall!.callerName,
+                ),
+
+                _buildDetailedRow(
+                  'Last Call',
+                  _formatDateTime(response.lastCall!.createdAt),
+                ),
+
+                _buildDetailedRow(
+                  'Call Duration',
+                  response.lastCall!.formattedDuration,
+                ),
+              ],
+
+              const SizedBox(height: 10),
+
+              Row(
+                children: [
                   Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => _startCall(response),
-                      icon: const Icon(Icons.call_rounded, size: 15),
-                      label: const Text('Call Now'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _primaryRed,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(
+                          ClipboardData(
+                            text: response.responseId.toString(),
+                          ),
+                        );
+
+                        Get.snackbar(
+                          'Copied',
+                          'Response ID copied successfully.',
+                          snackPosition: SnackPosition.BOTTOM,
+                          duration: const Duration(seconds: 2),
+                        );
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 15),
+                      label: const Text('Copy ID'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _textGrey,
+                        side: const BorderSide(color: _borderGrey),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
-          ],
+
+                  const SizedBox(width: 10),
+
+                  if (response.phone.isNotEmpty)
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _startCall(response),
+                        icon: const Icon(Icons.call_rounded, size: 15),
+                        label: const Text('Call Now'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _primaryRed,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
 
   Widget _buildPhoneRow(SurveyResponse response) {
     return Padding(

@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 
 
 
+import '../audio_verification/screens/audio_verification_survey_list.dart';
 import '../dashboard/screen/dashboard_screen.dart';
 import 'nav_controller.dart';
 

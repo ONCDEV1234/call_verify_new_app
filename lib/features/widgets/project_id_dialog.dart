@@ -277,7 +277,7 @@ class _ProjectIdDialogState extends State<ProjectIdDialog> {
                           Icon(Icons.search_rounded, size: 17),
                           SizedBox(width: 8),
                           Text(
-                            'Fetch',
+                            'Get Projects',
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,

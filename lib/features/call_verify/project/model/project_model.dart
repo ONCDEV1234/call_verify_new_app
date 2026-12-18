@@ -1,3 +1,4 @@
+
 class ProjectQueueResponse {
   final Project project;
   final List<Survey> surveys;
@@ -20,7 +21,9 @@ class ProjectQueueResponse {
       surveys: surveyJson is List
           ? surveyJson
           .whereType<Map>()
-          .map((e) => Survey.fromJson(Map<String, dynamic>.from(e)))
+          .map((e) => Survey.fromJson(
+        Map<String, dynamic>.from(e),
+      ))
           .toList()
           : <Survey>[],
     );
@@ -84,7 +87,7 @@ class SurveyResponsesResponse {
   final List<String> fields;
 
   /// API-provided dropdown values for each field.
-  /// Example: { "what_is_your_name": ["Gourav", "Aman"] }
+  /// Example: {"what_is_your_name": ["Gourav", "Aman"]}
   final Map<String, List<String>> fieldValues;
 
   final int total;
@@ -105,9 +108,12 @@ class SurveyResponsesResponse {
   });
 
   bool get hasMore => skip + items.length < total;
+
   int get loadedCount => items.length;
 
-  factory SurveyResponsesResponse.fromJson(Map<String, dynamic> json) {
+  factory SurveyResponsesResponse.fromJson(
+      Map<String, dynamic> json,
+      ) {
     final rawFieldValues = json['field_values'];
     final parsedFieldValues = <String, List<String>>{};
 
@@ -173,24 +179,145 @@ class SurveyResponse {
     );
   }
 
-  String get name => _toStringValue(answers['what_is_your_name']);
+  // ============================================================
+  // UPDATED: DYNAMIC RESPONDENT NAME
+  // ============================================================
+
+  String get name {
+    const nameKeys = [
+      'respondent_name_full_name',
+      'respondent_full_name',
+      'respondent_name',
+      'what_is_your_name',
+      'what_is_your_full_name',
+      'full_name',
+      'name',
+      'your_name',
+      'person_name',
+      'voter_name',
+    ];
+
+    // Normalize API field names.
+    // Example:
+    // "Respondent Name Full Name"
+    // becomes "respondent_name_full_name".
+    final normalizedAnswers = <String, dynamic>{};
+
+    for (final entry in answers.entries) {
+      final normalizedKey = entry.key
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+          .replaceAll(RegExp(r'^_+|_+$'), '');
+
+      normalizedAnswers[normalizedKey] = entry.value;
+    }
+
+    // STEP 1: Check known respondent name fields.
+    for (final key in nameKeys) {
+      final value = normalizedAnswers[key];
+
+      if (_isValidName(value)) {
+        return value.toString().trim();
+      }
+    }
+
+    // STEP 2: Dynamically detect respondent name fields.
+    for (final entry in normalizedAnswers.entries) {
+      final key = entry.key;
+
+      // Avoid displaying another person's name.
+      if (key.contains('father') ||
+          key.contains('mother') ||
+          key.contains('husband') ||
+          key.contains('wife') ||
+          key.contains('guardian') ||
+          key.contains('candidate') ||
+          key.contains('vendor') ||
+          key.contains('surveyor') ||
+          key.contains('caller') ||
+          key.contains('interviewer') ||
+          key.contains('enumerator')) {
+        continue;
+      }
+
+      final isRespondentName =
+          key.contains('respondent') && key.contains('name');
+
+      if (isRespondentName && _isValidName(entry.value)) {
+        return entry.value.toString().trim();
+      }
+    }
+
+    // No valid respondent name available.
+    // The existing screen will display "Unknown".
+    return '';
+  }
+
+  // ============================================================
+  // VALIDATE RESPONDENT NAME
+  // ============================================================
+
+  static bool _isValidName(dynamic value) {
+    if (value == null || value is! String) {
+      return false;
+    }
+
+    final text = value.trim().toLowerCase();
+
+    const invalidValues = {
+      '',
+      'null',
+      'na',
+      'n/a',
+      'none',
+      'unknown',
+      'not available',
+      'not applicable',
+      '-',
+      '—',
+    };
+
+    return !invalidValues.contains(text);
+  }
+
+  // ============================================================
+  // EXISTING GETTERS
+  // ============================================================
+
   String get candidate => _toStringValue(answers['vendor_name']);
+
   String get gender => _toStringValue(answers['gender']);
+
   String get acName => _toStringValue(answers['ac_name']);
-  String get user => _toStringValue(answers['what_is_your_mobile_number']);
+
+  String get user =>
+      _toStringValue(answers['what_is_your_mobile_number']);
 
   String get village {
     final value = answers['select_state'];
-    if (value is List) return value.map((e) => e.toString()).join(', ');
+
+    if (value is List) {
+      return value.map((e) => e.toString()).join(', ');
+    }
+
     return _toStringValue(value);
   }
 
-  String get slotNo => _toStringValue(answers['what_is_your_age']);
+  String get slotNo =>
+      _toStringValue(answers['what_is_your_age']);
+
   String get block => _toStringValue(answers['select_country']);
+
   String get passFailStatus => lastCall?.status ?? 'Pending';
+
   String get extraDetails => '—';
 
   dynamic getAnswer(String key) => answers[key];
+
+  // ============================================================
+  // FORMAT DYNAMIC SURVEY ANSWERS
+  // ============================================================
 
   static String formatAnswer(dynamic value) {
     if (value == null) return '—';
@@ -201,11 +328,16 @@ class SurveyResponse {
 
     if (value is List) {
       if (value.isEmpty) return '—';
-      return value.map(formatAnswer).where((e) => e != '—').join(', ');
+
+      return value
+          .map(formatAnswer)
+          .where((e) => e != '—')
+          .join(', ');
     }
 
     if (value is Map) {
       if (value.isEmpty) return '—';
+
       return value.entries
           .map((e) => '${e.key}: ${formatAnswer(e.value)}')
           .join('\n');
@@ -214,6 +346,10 @@ class SurveyResponse {
     return value.toString();
   }
 }
+
+// ============================================================
+// LAST CALL MODEL
+// ============================================================
 
 class LastCall {
   final String status;
@@ -254,9 +390,15 @@ class LastCall {
   }
 }
 
+// ============================================================
+// HELPER FUNCTIONS
+// ============================================================
+
 int _toInt(dynamic value, {int fallback = 0}) {
   if (value is int) return value;
+
   if (value is num) return value.toInt();
+
   return int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
@@ -264,5 +406,6 @@ String _toStringValue(dynamic value) => value?.toString() ?? '';
 
 List<String> _toStringList(dynamic value) {
   if (value is! List) return <String>[];
+
   return value.map((e) => e?.toString() ?? '').toList();
 }

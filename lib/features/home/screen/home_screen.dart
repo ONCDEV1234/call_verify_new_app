@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -58,7 +60,13 @@ class HomeScreen extends StatelessWidget {
 
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: _buildVerifyCallCard(),
+                  child: Column(
+                    children: [
+                      _buildVerifyCallCard(),
+                      SizedBox(height: 12.h),
+                      _buildAudioVerificationCard(),
+                    ],
+                  ),
                 ),
 
                 SizedBox(height: 15.h),
@@ -91,6 +99,7 @@ class HomeScreen extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // ================= BACKGROUND IMAGE =================
           Image.asset(
             'assets/top_banner.png',
             fit: BoxFit.cover,
@@ -99,6 +108,8 @@ class HomeScreen extends StatelessWidget {
               return Container(color: _primaryRed);
             },
           ),
+
+          // ================= NOTIFICATION ICON =================
           Positioned(
             top: 60.h,
             right: 8.w,
@@ -140,77 +151,146 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+
+          // ================= TRANSPARENT PROFILE CARD =================
           Positioned(
-            left: 20.w,
-            top: 110.h,
-            child: SizedBox(
-              width: 175.w,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.black87,
-                      height: 1.1,
+            left: 16.w,
+            top: 100.h,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24.r),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: 5,
+                  sigmaY: 5,
+                ),
+                child: Container(
+                  width: 180.w,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 12.h,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24.r),
+
+                    // Transparent white gradient
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withOpacity(0.65),
+                        Colors.white.withOpacity(0.30),
+                      ],
+                    ),
+
+                    // Glass-style white border
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.85),
+                      width: 1.2,
                     ),
                   ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    mobile.isNotEmpty ? '+91 $mobile' : '+91 98765 43210',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.red,
-                    ),
-                  ),
-                  SizedBox(height: 1.h),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10.w,
-                      vertical: 5.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.25),
-                      borderRadius: BorderRadius.circular(20.r),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.4),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8.w,
-                          height: 8.w,
-                          decoration: const BoxDecoration(
-                            color: _green,
+                  child: Stack(
+                    children: [
+                      // Small decorative red dot
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: Container(
+                          width: 6.w,
+                          height: 6.w,
+                          decoration: BoxDecoration(
+                            color: _primaryRed.withOpacity(0.65),
                             shape: BoxShape.circle,
                           ),
                         ),
-                        SizedBox(width: 6.w),
-                        Text(
-                          'Online',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.green,
+                      ),
+
+                      // ================= PROFILE DETAILS =================
+                      Column(
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // User Name
+                          Padding(
+                            padding: EdgeInsets.only(right: 8.w),
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black87,
+                                height: 1.1,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+
+                          SizedBox(height: 6.h),
+
+                          // Mobile Number
+                          Text(
+                            mobile.isNotEmpty
+                                ? '+91 $mobile'
+                                : '+91 98765 43210',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w600,
+                              color: _primaryRed,
+                            ),
+                          ),
+
+                          SizedBox(height: 6.h),
+
+                          // // ================= ONLINE STATUS =================
+                          // Container(
+                          //   padding: EdgeInsets.symmetric(
+                          //     horizontal: 10.w,
+                          //     vertical: 5.h,
+                          //   ),
+                          //   decoration: BoxDecoration(
+                          //     color: Colors.white.withOpacity(0.45),
+                          //     borderRadius:
+                          //     BorderRadius.circular(20.r),
+                          //     border: Border.all(
+                          //       color: Colors.white.withOpacity(0.6),
+                          //       width: 1,
+                          //     ),
+                          //   ),
+                          //   child: Row(
+                          //     mainAxisSize: MainAxisSize.min,
+                          //     children: [
+                          //       Container(
+                          //         width: 8.w,
+                          //         height: 8.w,
+                          //         decoration: const BoxDecoration(
+                          //           color: _green,
+                          //           shape: BoxShape.circle,
+                          //         ),
+                          //       ),
+                          //
+                          //       SizedBox(width: 6.w),
+                          //
+                          //       Text(
+                          //         'Online',
+                          //         style: TextStyle(
+                          //           fontSize: 11.sp,
+                          //           fontWeight: FontWeight.w700,
+                          //           color: _green,
+                          //         ),
+                          //       ),
+                          //     ],
+                          //   ),
+                          // ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -325,6 +405,94 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildAudioVerificationCard() {
+    return Container(
+      width: double.infinity,
+      height: 150.h,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24.r),
+        child: Column(
+          children: [
+            // TOP 70% - IMAGE
+            Expanded(
+              flex: 7,
+              child: SizedBox(
+                width: double.infinity,
+                child: Image.asset(
+                  'assets/audio_verification_banner.png',
+                  fit: BoxFit.fill,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      color: Colors.white,
+                      child: const Center(
+                        child: Icon(
+                          Icons.headphones_rounded,
+                          color: Colors.grey,
+                          size: 35,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            Expanded(
+              flex: 3,
+              child: SizedBox.expand(
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Get.toNamed(
+                      AppRoutes.AUDIO_VERIFICATION_SURVEYLIST,
+                    );
+                  },
+                  icon: Icon(
+                    Icons.play_arrow_rounded,
+                    color: _primaryRed,
+                    size: 22.sp,
+                  ),
+                  label: Text(
+                    'Play',
+                    style: TextStyle(
+                      color: _primaryRed,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: _primaryRed,
+                    elevation: 0,
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          ],
+        ),
+      ),
+    );
+  }
+
+
 
   Widget _buildTodayOverview(DashboardController controller) {
     if (controller.isLoading.value) {
