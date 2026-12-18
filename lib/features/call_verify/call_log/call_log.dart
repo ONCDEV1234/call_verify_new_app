@@ -85,6 +85,9 @@ class CallLog extends GetxService with WidgetsBindingObserver {
               case 'unanswered':
                 _handleCallUnanswered();
                 break;
+              case 'cancelled':
+                _handleCallCancelled();
+                break;
             }
           },
           onError: (Object error) {
@@ -503,6 +506,28 @@ class CallLog extends GetxService with WidgetsBindingObserver {
     });
   }
 
+
+  void _handleCallCancelled() {
+    if (_postCallOpened || isCallConnected.value) return;
+
+    if (kDebugMode) {
+      debugPrint('[CallLog] Call cancellation received.');
+    }
+
+    // Reuse existing reset logic.
+    _resetCallState();
+
+    _durationTimer = null;
+    _processTimer = null;
+
+    currentResponseId.value = 0;
+    currentPhoneNumber.value = '';
+
+    if (kDebugMode) {
+      debugPrint('[CallLog] Cancelled call session cleared.');
+      debugPrint('[CallLog] Ready to make another call.');
+    }
+  }
   // ---------------------------------------------------------------------------
   // Reset for next call
   // ---------------------------------------------------------------------------

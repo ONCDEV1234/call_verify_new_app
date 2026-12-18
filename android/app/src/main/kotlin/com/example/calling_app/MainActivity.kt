@@ -100,6 +100,100 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         if (hasPhoneStatePermission()) startCallTracking()
+
+        // Check if SIM selection was cancelled.
+        checkCancelledCallAttempt()
+    }
+    private fun checkCancelledCallAttempt() {
+        val savedSession = readPersistedCallStateJson() ?: return
+
+        if (savedSession.optString("status") != "pending") return
+        if (savedSession.optBoolean("connected", false)) return
+
+        val sessionId = savedSession.optString("session_id")
+        if (sessionId.isBlank()) return
+
+        mainHandler.postDelayed({
+
+            // Only check while the calling app is visible.
+            if (!hasWindowFocus()) return@postDelayed
+
+            val session = readPersistedCallStateJson()
+                ?: return@postDelayed
+
+            // Ensure this is still the same call session.
+            if (session.optString("session_id") != sessionId)
+                return@postDelayed
+
+            // Do not interfere with an actual call.
+            if (session.optString("status") != "pending")
+                return@postDelayed
+
+            if (session.optBoolean("connected", false))
+                return@postDelayed
+
+            if (callEndResolutionScheduled)
+                return@postDelayed
+
+            if (!hasPhoneStatePermission())
+                return@postDelayed
+
+            val manager =
+                getSystemService(TELEPHONY_SERVICE) as TelephonyManager
+
+            @Suppress("DEPRECATION")
+            val currentState = manager.callState
+
+            if (currentState != TelephonyManager.CALL_STATE_IDLE)
+                return@postDelayed
+
+            if (lastCallState != TelephonyManager.CALL_STATE_IDLE)
+                return@postDelayed
+
+            // Protect genuine completed outgoing calls.
+            val phone = session.optString("phone_number")
+            val attemptTime = session.optLong("attempt_time_ms", 0L)
+
+            if (phone.isBlank() || attemptTime <= 0L)
+                return@postDelayed
+
+            val hasCallLogPermission =
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.READ_CALL_LOG
+                ) == PackageManager.PERMISSION_GRANTED
+
+            if (!hasCallLogPermission)
+                return@postDelayed
+
+            val match = try {
+                CallLogHelper.findMatchingOutgoingCall(
+                    context = this,
+                    phoneNumber = phone,
+                    attemptTimeMillis = attemptTime
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Cancellation check failed", e)
+                return@postDelayed
+            }
+
+            if (match != null) {
+                scheduleCallEndResolution()
+                return@postDelayed
+            }
+
+            Log.d(TAG, "SIM selection cancelled or call not started")
+
+            clearPersistedCallState()
+            clearPendingCall()
+
+            CallForegroundService.stop(this)
+
+            sendCallEvent("cancelled")
+
+            Log.d(TAG, "Cancelled call session cleared successfully")
+
+        }, 3000L)
     }
 
     private fun handleMakeCall(call: MethodCall, result: MethodChannel.Result) {
